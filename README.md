@@ -1,5 +1,10 @@
 # Agentforce WhatsApp Bridge
 
+[![Bridge CI](https://github.com/SamuelSalesFerreira/agentforce-whatsapp-bridge/actions/workflows/bridge-ci.yml/badge.svg)](https://github.com/SamuelSalesFerreira/agentforce-whatsapp-bridge/actions/workflows/bridge-ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+![Agentforce](https://img.shields.io/badge/Agentforce-Agent%20Script-00A1E0?logo=salesforce&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+
 Talk to an **Agentforce** agent on **WhatsApp**, without the Digital Engagement license.
 
 A small, open-source bridge between the official **WhatsApp Cloud API** (Meta) and the **Agentforce Agent API**, plus a complete demo: a store agent that answers customers about *their own* orders, in Portuguese.
@@ -162,6 +167,13 @@ python chat.py 5511900000001    # chat as demo customer "Ana"
 6. In **WhatsApp → Configuration**, set the callback URL to `https://<your-tunnel>/webhook`, use the same verify token, and subscribe to the `messages` field.
 7. Send a WhatsApp message to the test number.
 
+## Tests
+
+- **Apex:** `GetCustomerOrdersTest` (5 tests, 96% coverage), including a test that a customer can't see another customer's orders.
+  `sf apex run test --class-names GetCustomerOrdersTest --code-coverage --target-org my-org`
+- **Bridge:** 15 pytest tests with the Agent API and Meta mocked (signature check, dedupe, session handling, expired-session retry).
+  Run with `pip install -r requirements-dev.txt && pytest` inside `bridge/`; CI runs them plus `ruff` on every push.
+
 ## Native channel or bridge?
 
 | | Native Enhanced WhatsApp channel | This bridge |
@@ -181,6 +193,10 @@ Before using the bridge in production, plan for: Meta business verification and 
 - [ ] Persist sessions outside memory (multiple instances, restarts)
 - [ ] Log conversations to Salesforce
 - [ ] Deploy guide (Heroku / Cloud Run)
+
+## License
+
+[MIT](LICENSE)
 
 ## Author
 

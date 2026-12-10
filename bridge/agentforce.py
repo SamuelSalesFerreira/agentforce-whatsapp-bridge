@@ -39,6 +39,7 @@ class AgentforceClient:
         phone_variable: str = "customer_phone",
         session_idle_seconds: int = 30 * 60,
         timeout: float = 120.0,
+        http: httpx.Client | None = None,
     ) -> None:
         self.instance_url = instance_url.rstrip("/")
         self.client_id = client_id
@@ -46,7 +47,7 @@ class AgentforceClient:
         self.agent_id = agent_id
         self.phone_variable = phone_variable
         self.session_idle_seconds = session_idle_seconds
-        self._http = httpx.Client(timeout=timeout)
+        self._http = http or httpx.Client(timeout=timeout)
         self._token: str | None = None
         self._api_url: str | None = None
         self._sessions: dict[str, _Session] = {}
