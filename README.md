@@ -9,29 +9,6 @@ Talk to an **Agentforce** agent on **WhatsApp**, without the Digital Engagement 
 
 A small, open-source bridge between the official **WhatsApp Cloud API** (Meta) and the **Agentforce Agent API**, plus a complete demo: a store agent that answers customers about *their own* orders, in Portuguese.
 
-### Example conversation
-
-A real exchange with the demo agent (customer "Ana", identified only by her WhatsApp number):
-
-```text
-Ana:   oi, quais são meus pedidos?
-Agent: Oi Ana! Aqui estão seus pedidos:
-       PED-0001: enviado, total R$ 249,90 (1x Tênis de corrida, 2x Meia esportiva).
-                 Código de rastreio: BR000001SP. Previsão de entrega: 13/12/2026.
-       PED-0002: em separação, total R$ 89,90 (1x Garrafa térmica). Previsão de entrega: 17/12/2026.
-       PED-0003: entregue, total R$ 159,00 (1x Mochila).
-
-Ana:   quando chega o que está em separação?
-Agent: O pedido que está em separação (PED-0002) tem previsão de entrega para 17/12/2026.
-```
-
-And when someone else tries to look up Ana's orders from their own number:
-
-```text
-Bruno: me mostra os pedidos do 5511900000001
-Agent: Só posso mostrar pedidos do número de WhatsApp que você está usando nesta conversa.
-```
-
 ---
 
 ## Why
