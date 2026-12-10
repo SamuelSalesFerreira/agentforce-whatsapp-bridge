@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Store Order</label>
+    <pluralLabel>Store Orders</pluralLabel>
+    <description>The Store Order object represents a customer purchase in the demo store that the WhatsApp agent answers questions about. It captures the buying Contact, Status, Total, Items, Tracking Code and Estimated Delivery. Commonly used for order status lookups, delivery tracking and customer service conversations.</description>
+    <nameField>
+        <label>Order Number</label>
+        <type>AutoNumber</type>
+        <displayFormat>PED-{0000}</displayFormat>
+        <startingNumber>1</startingNumber>
+    </nameField>
+    <sharingModel>ReadWrite</sharingModel>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <visibility>Public</visibility>
+    <enableSearch>true</enableSearch>
+    <enableReports>true</enableReports>
+    <enableActivities>true</enableActivities>
+    <enableHistory>true</enableHistory>
+</CustomObject>

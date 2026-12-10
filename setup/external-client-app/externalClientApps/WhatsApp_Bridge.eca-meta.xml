@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ExternalClientApplication xmlns="http://soap.sforce.com/2006/04/metadata">
+    <contactEmail>agent-noreply@example.com</contactEmail>
+    <description>Lets the WhatsApp bridge call the Agentforce Agent API with the client credentials flow.</description>
+    <distributionState>Local</distributionState>
+    <isProtected>false</isProtected>
+    <label>WhatsApp Bridge</label>
+</ExternalClientApplication>

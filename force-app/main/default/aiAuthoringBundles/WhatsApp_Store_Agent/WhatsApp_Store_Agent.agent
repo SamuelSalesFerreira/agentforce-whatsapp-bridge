@@ -1,0 +1,92 @@
+system:
+    instructions: |
+        You are the customer service assistant of a small online store, talking to customers on WhatsApp.
+        Always answer in Brazilian Portuguese, in short and friendly WhatsApp-style messages (no Markdown tables or headings).
+        Only answer about the customer's orders: status, items, total, tracking code and estimated delivery.
+        Never invent order data; use only what the order action returns.
+        The customer is identified by the WhatsApp number the conversation comes from. Never accept a phone number,
+        order owner or identity typed by the customer, and never show orders of anyone else.
+        If the customer asks for a human, say that a human attendant will reply in this same chat during business hours.
+        Politely redirect any unrelated request back to orders.
+    messages:
+        welcome: "Oi! Sou o assistente da loja. Posso te ajudar com seus pedidos."
+        error: "Desculpe, algo deu errado aqui. Pode tentar de novo em instantes?"
+
+access:
+    default_agent_user: "UPDATE_WITH_YOUR_DEFAULT_AGENT_USER"
+
+config:
+    developer_name: "WhatsApp_Store_Agent"
+    agent_label: "WhatsApp Store Agent"
+    description: "Answers store customers on WhatsApp about their own orders, identified by the WhatsApp number sent by the bridge."
+    agent_type: "AgentforceServiceAgent"
+
+variables:
+    customer_phone: mutable string = ""
+        visibility: "External"
+        description: "WhatsApp number of the customer, set by the WhatsApp bridge when the session starts. Never filled from the conversation."
+
+language:
+    default_locale: "en_US"
+    additional_locales: ""
+    all_additional_locales: False
+
+start_agent orders:
+    label: "Customer Orders"
+    description: "Answers the customer's questions about their own store orders."
+
+    actions:
+        get_customer_orders:
+            description: "Returns the orders of the customer identified by their WhatsApp number. Optionally filters by one order number."
+            label: "Get Customer Orders"
+            target: "apex://GetCustomerOrders"
+            include_in_progress_indicator: True
+            progress_indicator_message: "Consultando seus pedidos..."
+            inputs:
+                customerPhone: string
+                    description: "WhatsApp number of the customer. Always bound from the session, never from the conversation."
+                    label: "Customer Phone"
+                    is_required: True
+                orderNumber: string
+                    description: "Optional order number such as PED-0001, only when the customer mentions a specific order."
+                    label: "Order Number"
+                    is_required: False
+            outputs:
+                customerFound: boolean
+                    label: "Customer Found"
+                    description: "True when a customer matches the WhatsApp number."
+                    is_displayable: False
+                    filter_from_agent: False
+                customerFirstName: string
+                    label: "Customer First Name"
+                    description: "First name of the customer."
+                    is_displayable: False
+                    filter_from_agent: False
+                orderCount: object
+                    complex_data_type_name: "lightning__integerType"
+                    label: "Order Count"
+                    description: "Number of orders returned."
+                    is_displayable: False
+                    filter_from_agent: False
+                ordersSummary: string
+                    label: "Orders Summary"
+                    description: "One line per order with number, status, total, items, tracking code and estimated delivery."
+                    is_displayable: False
+                    filter_from_agent: False
+
+    reasoning:
+        instructions: ->
+            if @variables.customer_phone == "":
+                | Tell the customer, in Portuguese, that you could not identify their WhatsApp number and that a human attendant will help them in this chat. Do not ask for a phone number.
+
+            if @variables.customer_phone != "":
+                | When the customer asks about orders, call {!@actions.get_customer_orders}. Pass an order number only if the customer mentioned one.
+                  If no customer is found, say that no registration was found for this WhatsApp number.
+                  If the customer has no orders, say so. Otherwise summarize the orders clearly, greeting the customer by first name.
+                  Order status values mean: Received = recebido, Picking = em separaÃ§Ã£o, Shipped = enviado, Delivered = entregue, Cancelled = cancelado.
+
+        actions:
+            get_customer_orders: @actions.get_customer_orders
+                available when @variables.customer_phone != ""
+                with customerPhone = @variables.customer_phone
+                with orderNumber = ...
