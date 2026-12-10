@@ -89,7 +89,7 @@ The bridge then sends it in the start-session body:
 
 ### Prerequisites
 
-- A Salesforce org with Agentforce (a free [Agentforce Developer Edition](https://developer.salesforce.com/) works) and [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli)
+- A Salesforce org with Agentforce (a free [Agentforce Developer Edition](https://developer.salesforce.com/) works) and [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli). With a Dev Hub you can use a scratch org instead: `sf org create scratch --definition-file config/project-scratch-def.json --alias my-org --target-dev-hub <your-dev-hub>` (steps 1 to 4 were verified end to end this way on a brand-new scratch org)
 - Python 3.11+
 - A [Meta for Developers](https://developers.facebook.com/) account (for the WhatsApp part)
 - [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) or ngrok, to expose the bridge while testing locally
@@ -132,13 +132,22 @@ sf data query --target-org my-org -q "SELECT Id FROM BotDefinition WHERE Develop
 
 ### 3. Salesforce: External Client App for the Agent API
 
-In `setup/external-client-app/.../WhatsApp_Bridge_oauthPlcy.ecaOauthPlcy-meta.xml`, replace `YOUR_INTEGRATION_USERNAME` with the user the client credentials flow runs as. Then:
+In `setup/external-client-app/.../WhatsApp_Bridge_oauthPlcy.ecaOauthPlcy-meta.xml`, replace `YOUR_INTEGRATION_USERNAME` with the user the client credentials flow runs as.
+
+Then pick **one** way to get the app's credentials:
+
+- **A. Bring your own (scriptable, no UI).** In `WhatsApp_Bridge_glbloauth.ecaGlblOauth-meta.xml`, add these two lines right above `<callbackUrl>`, with values you generate (for example `python -c "import secrets; print(secrets.token_hex(32))"`); keep them out of git:
+  ```xml
+  <consumerKey>YOUR_KEY</consumerKey>
+  <consumerSecret>YOUR_SECRET</consumerSecret>
+  ```
+- **B. Let Salesforce generate them.** Deploy as is, then copy the **Consumer Key** and **Consumer Secret** from Setup → External Client App Manager → WhatsApp Bridge → Settings → OAuth Settings (Salesforce asks for a verification code sent to your email).
 
 ```bash
 sf project deploy start --source-dir setup/external-client-app --target-org my-org
 ```
 
-Copy the **Consumer Key** and **Consumer Secret** from Setup → External Client App Manager → WhatsApp Bridge → Settings → OAuth Settings.
+> With option A, the key and secret must be in the **first** deploy of the app. Adding a secret to an app that already exists is silently ignored and the token request fails with `invalid client credentials`.
 
 > The run-as user's permissions are what the bridge's token can do. Use a dedicated integration user with minimal permissions outside of demo orgs.
 
