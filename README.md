@@ -227,4 +227,4 @@ Before using the bridge in production, plan for: a verified WhatsApp sender (Met
 
 ## Author
 
-Built by [Samuel Sales Ferreira](https://github.com/SamuelSalesFerreira), Salesforce Developer (Platform Developer I).
+Built by [Samuel Sales Ferreira](https://github.com/SamuelSalesFerreira)
