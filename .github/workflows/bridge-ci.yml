@@ -1,6 +1,7 @@
 name: Bridge CI
 
 on:
+  workflow_dispatch:
   push:
     paths: ["bridge/**", ".github/workflows/bridge-ci.yml"]
   pull_request:
