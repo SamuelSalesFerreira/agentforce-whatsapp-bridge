@@ -15,6 +15,7 @@ ENV = {
     "WA_PHONE_NUMBER_ID": "123",
     "WA_VERIFY_TOKEN": "verify-me",
     "WA_APP_SECRET": "app-secret",
+    "WA_PROVIDER": "meta",
 }
 
 

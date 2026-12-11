@@ -1,5 +1,8 @@
 """WhatsApp webhook -> Agentforce Agent API -> WhatsApp reply.
 
+WhatsApp providers (WA_PROVIDER): meta (default, official Cloud API) or waha (self-hosted, dev/demo).
+Agent (AGENT_PROVIDER): agentforce (default) or mock (offline, no Salesforce calls).
+
 Run:  uvicorn app:app --port 8000   (from the bridge/ folder)
 """
 
@@ -11,16 +14,31 @@ from collections import OrderedDict
 
 from fastapi import BackgroundTasks, FastAPI, Request, Response
 
+import waha_whatsapp
 from agentforce import AgentforceClient, AgentforceError
-from config import agentforce_settings, whatsapp_settings
+from config import (
+    agent_provider,
+    agentforce_settings,
+    waha_settings,
+    whatsapp_provider,
+    whatsapp_settings,
+)
+from mock_agent import MockAgent
 from whatsapp import IncomingMessage, WhatsAppSender, parse_messages, valid_signature
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("bridge")
 
-WA = whatsapp_settings()
-agent = AgentforceClient(**agentforce_settings())
-sender = WhatsAppSender(WA["access_token"], WA["phone_number_id"])
+PROVIDER = whatsapp_provider()
+agent = MockAgent() if agent_provider() == "mock" else AgentforceClient(**agentforce_settings())
+WA: dict = {}
+WH: dict = {}
+if PROVIDER == "waha":
+    WH = waha_settings()
+    sender = waha_whatsapp.WahaClient(WH["base_url"], WH["api_key"], WH["session"])
+else:
+    WA = whatsapp_settings()
+    sender = WhatsAppSender(WA["access_token"], WA["phone_number_id"])
 
 UNSUPPORTED = "Por enquanto eu só entendo mensagens de texto. Pode escrever sua dúvida?"
 FAILURE = "Desculpe, não consegui responder agora. Tente novamente em alguns minutos."
@@ -48,6 +66,8 @@ def health() -> dict:
 
 @app.get("/webhook")
 def verify(request: Request) -> Response:
+    if PROVIDER != "meta":
+        return Response(status_code=404)
     q = request.query_params
     if q.get("hub.mode") == "subscribe" and q.get("hub.verify_token") == WA["verify_token"]:
         return Response(content=q.get("hub.challenge", ""), media_type="text/plain")
@@ -56,6 +76,8 @@ def verify(request: Request) -> Response:
 
 @app.post("/webhook")
 async def receive(request: Request, background: BackgroundTasks) -> Response:
+    if PROVIDER != "meta":
+        return Response(status_code=404)
     raw = await request.body()
     if not valid_signature(raw, request.headers.get("x-hub-signature-256"), WA["app_secret"]):
         log.warning("Rejected webhook with invalid signature")
@@ -68,13 +90,39 @@ async def receive(request: Request, background: BackgroundTasks) -> Response:
     return Response(status_code=200)
 
 
-def handle(msg: IncomingMessage) -> None:
+@app.post("/waha/webhook")
+async def receive_waha(request: Request, background: BackgroundTasks) -> Response:
+    if PROVIDER != "waha":
+        return Response(status_code=404)
+    raw = await request.body()
+    if not waha_whatsapp.valid_signature(raw, request.headers.get("x-webhook-hmac"), WH["hmac_key"]):
+        log.warning("Rejected WAHA webhook with invalid signature")
+        return Response(status_code=401)
+
+    event = json.loads(raw)
+    msg = waha_whatsapp.parse_event(event, WH["self_chat"])
+    if msg and not _already_seen(msg.message_id):
+        background.add_task(handle_waha, msg)
+    return Response(status_code=200)
+
+
+def handle_waha(msg: waha_whatsapp.WahaMessage) -> None:
+    if not msg.phone:
+        msg.phone = sender.phone_for(msg.sender_id)
+    if not msg.phone:
+        log.warning("Could not resolve a phone number for %s", msg.sender_id)
+        return
+    handle(msg, reply_to=msg.chat_id)
+
+
+def handle(msg: IncomingMessage, reply_to: str | None = None) -> None:
+    to = reply_to or msg.phone
     if msg.type != "text" or not msg.text:
-        sender.send_text(msg.phone, UNSUPPORTED)
+        sender.send_text(to, UNSUPPORTED)
         return
     try:
         reply = agent.send(msg.phone, msg.text) or FAILURE
     except AgentforceError:
         log.exception("Agent API error")
         reply = FAILURE
-    sender.send_text(msg.phone, reply)
+    sender.send_text(to, reply)

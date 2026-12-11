@@ -34,3 +34,28 @@ def whatsapp_settings() -> dict:
         "verify_token": _required("WA_VERIFY_TOKEN"),
         "app_secret": _required("WA_APP_SECRET"),
     }
+
+
+def whatsapp_provider() -> str:
+    provider = os.getenv("WA_PROVIDER", "meta").strip().lower()
+    if provider not in ("meta", "waha"):
+        raise SystemExit(f"WA_PROVIDER must be 'meta' or 'waha', got {provider!r}.")
+    return provider
+
+
+def waha_settings() -> dict:
+    return {
+        "base_url": os.getenv("WAHA_URL", "http://localhost:3000").strip(),
+        "api_key": os.getenv("WAHA_API_KEY", "").strip(),
+        "session": os.getenv("WAHA_SESSION", "default").strip(),
+        "hmac_key": _required("WAHA_HMAC_KEY"),
+        # Talk to the agent in your own "Message yourself" chat (one phone is enough).
+        "self_chat": os.getenv("WAHA_SELF_CHAT", "false").strip().lower() in ("1", "true", "yes"),
+    }
+
+
+def agent_provider() -> str:
+    provider = os.getenv("AGENT_PROVIDER", "agentforce").strip().lower()
+    if provider not in ("agentforce", "mock"):
+        raise SystemExit(f"AGENT_PROVIDER must be 'agentforce' or 'mock', got {provider!r}.")
+    return provider

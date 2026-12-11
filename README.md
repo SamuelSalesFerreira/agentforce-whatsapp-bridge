@@ -7,7 +7,7 @@
 
 Talk to an **Agentforce** agent on **WhatsApp**, without the Digital Engagement license.
 
-A small, open-source bridge between the official **WhatsApp Cloud API** (Meta) and the **Agentforce Agent API**, plus a complete demo: a store agent that answers customers about *their own* orders, in Portuguese.
+A small, open-source bridge between WhatsApp (the official **Meta Cloud API**, or self-hosted **WAHA** for development and demos) and the **Agentforce Agent API**, plus a complete demo: a store agent that answers customers about *their own* orders, in Portuguese.
 
 ---
 
@@ -26,13 +26,13 @@ For production at scale with the license available, prefer the native channel. S
 ```mermaid
 sequenceDiagram
     participant C as Customer (WhatsApp)
-    participant M as Meta Cloud API
+    participant M as Meta Cloud API or WAHA
     participant B as Bridge (FastAPI)
     participant A as Agentforce Agent API
     participant S as Salesforce (Apex + data)
 
     C->>M: "Cadê meu pedido?"
-    M->>B: Webhook (signed with X-Hub-Signature-256)
+    M->>B: Signed webhook
     B->>B: Verify signature, dedupe message
     B->>A: Start session (once per number) with customer_phone = wa_id
     B->>A: Send message
@@ -54,16 +54,16 @@ sequenceDiagram
 | `force-app/.../permissionsets/WhatsApp_Store_Access` | Access for the agent user and admins |
 | `scripts/apex/seed-demo-data.apex` | Creates 3 demo customers and 9 orders (safe to re-run) |
 | `setup/external-client-app/` | External Client App template (client credentials flow) for the Agent API |
-| `bridge/` | Python bridge: `app.py` (webhook server), `agentforce.py` (Agent API client), `whatsapp.py`, `chat.py` (terminal tester) |
+| `bridge/` | Python bridge: `app.py` (webhook server), `agentforce.py` (Agent API client), `whatsapp.py` (Meta), `waha_whatsapp.py` (WAHA), `mock_agent.py` (offline agent), `chat.py` (terminal tester) |
 
 ## Security model
 
 A customer must only ever see their own orders, so identity never comes from what they type:
 
-1. **Identity comes from WhatsApp.** The bridge takes the sender's `wa_id` from the signed Meta webhook and sends it to the agent as a session variable.
+1. **Identity comes from WhatsApp.** The bridge takes the sender's `wa_id` from the signed webhook and sends it to the agent as a session variable.
 2. **The model can't change it.** The action input is bound to that variable (`with customerPhone = @variables.customer_phone`), not slot-filled by the LLM. Asking "show me the orders of number X" doesn't work. That's tested in the demo.
 3. **Apex respects permissions.** Queries run `WITH USER_MODE` as the Einstein Agent User, which only has the `WhatsApp_Store_Access` permission set.
-4. **Webhooks are verified.** Every POST is checked against `X-Hub-Signature-256` with the Meta App Secret; duplicates are dropped.
+4. **Webhooks are verified.** Every POST is checked against `X-Hub-Signature-256` (Meta App Secret) or `X-Webhook-Hmac` (WAHA HMAC key); duplicates are dropped.
 5. **Secrets stay local.** Credentials live in `bridge/.env` (git-ignored).
 
 ### Gotcha worth knowing: passing variables through the Agent API
@@ -88,7 +88,7 @@ The bridge then sends it in the start-session body:
 
 - A Salesforce org with Agentforce (a free [Agentforce Developer Edition](https://developer.salesforce.com/) works) and [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli). With a Dev Hub you can use a scratch org instead: `sf org create scratch --definition-file config/project-scratch-def.json --alias my-org --target-dev-hub <your-dev-hub>` (steps 1 to 4 were verified end to end this way on a brand-new scratch org)
 - Python 3.11+
-- A [Meta for Developers](https://developers.facebook.com/) account (for the WhatsApp part)
+- For the WhatsApp part, one of: [Docker](https://www.docker.com/) and any WhatsApp account (WAHA), or a [Meta for Developers](https://developers.facebook.com/) app
 - [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) or ngrok, to expose the bridge while testing locally
 
 ### 1. Salesforce: data model, action and demo data
@@ -161,23 +161,44 @@ python chat.py 5511900000001    # chat as demo customer "Ana"
 
 ### 5. WhatsApp
 
+Pick one provider and set `WA_PROVIDER` in `bridge/.env`. Want to try the WhatsApp side before connecting Salesforce? Set `AGENT_PROVIDER=mock` and the bridge answers with canned replies, without calling the Agent API.
+
+All options share these steps:
+
+- Add yourself as a customer: set `WhatsApp_Number__c` on a Contact to your number (digits only, with country code) and give it some orders.
+- Run the bridge (and, for Meta, a tunnel):
+  ```bash
+  uvicorn app:app --port 8000
+  cloudflared tunnel --url http://localhost:8000
+  ```
+
+#### Option A: WAHA with your own phone (free, for development and demos)
+
+[WAHA](https://waha.devlike.pro/) is a self-hosted WhatsApp HTTP API that links a regular WhatsApp account through a QR code, like WhatsApp Web. With `WAHA_SELF_CHAT=true` you only need **one phone**: you talk to the agent in WhatsApp's *Message yourself* chat, and the bot never answers your other conversations.
+
+1. In `bridge/.env`, set `WA_PROVIDER=waha`, `WAHA_SELF_CHAT=true` and two random strings in `WAHA_API_KEY` and `WAHA_HMAC_KEY`.
+2. Start WAHA (it calls the bridge at `host.docker.internal:8000`, so no tunnel is needed):
+   ```bash
+   docker compose --env-file .env -f docker-compose.waha.yml up -d
+   ```
+3. Open http://localhost:3000/dashboard (user `admin`, password = your `WAHA_API_KEY`), and scan the QR code of the `default` session with WhatsApp → **Linked devices**.
+4. Run the bridge (`uvicorn app:app --port 8000`) and send a message in your *Message yourself* chat. Replies start with 🤖.
+
+> WAHA is not an official WhatsApp API. Use it for development and demos; for real customers use option B.
+
+#### Option B: Meta WhatsApp Cloud API
+
 1. In Meta for Developers, create an app with the WhatsApp use case and open **WhatsApp → API Setup**.
 2. Add your phone as a test recipient, send the "hello world" template and reply to it (this opens the 24-hour conversation window).
-3. Fill `WA_ACCESS_TOKEN`, `WA_PHONE_NUMBER_ID`, `WA_APP_SECRET` and a `WA_VERIFY_TOKEN` of your choice in `bridge/.env`.
-4. Add yourself as a customer: set `WhatsApp_Number__c` on a Contact to your number (digits only, with country code) and give it some orders.
-5. Run the bridge and a tunnel:
-   ```bash
-   uvicorn app:app --port 8000
-   cloudflared tunnel --url http://localhost:8000
-   ```
-6. In **WhatsApp → Configuration**, set the callback URL to `https://<your-tunnel>/webhook`, use the same verify token, and subscribe to the `messages` field.
-7. Send a WhatsApp message to the test number.
+3. In `bridge/.env`, set `WA_PROVIDER=meta`, `WA_ACCESS_TOKEN`, `WA_PHONE_NUMBER_ID`, `WA_APP_SECRET` and a `WA_VERIFY_TOKEN` of your choice.
+4. In **WhatsApp → Configuration**, set the callback URL to `https://<your-tunnel>/webhook`, use the same verify token, and subscribe to the `messages` field.
+5. Send a WhatsApp message to the test number.
 
 ## Tests
 
 - **Apex:** `GetCustomerOrdersTest` (5 tests, 96% coverage), including a test that a customer can't see another customer's orders.
   `sf apex run test --class-names GetCustomerOrdersTest --code-coverage --target-org my-org`
-- **Bridge:** 15 pytest tests with the Agent API and Meta mocked (signature check, dedupe, session handling, expired-session retry).
+- **Bridge:** 23 pytest tests with the Agent API, Meta and WAHA mocked (signature checks, dedupe, self-chat loop protection, session handling, expired-session retry).
   Run with `pip install -r requirements-dev.txt && pytest` inside `bridge/`; CI runs them plus `ruff` on every push.
 
 ## Native channel or bridge?
@@ -190,7 +211,7 @@ python chat.py 5511900000001    # chat as demo customer "Ana"
 | Conversation history in Salesforce | Messaging Session records | Only what the agent's actions write |
 | Best for | Production | Demos, PoCs, learning, other channels |
 
-Before using the bridge in production, plan for: Meta business verification and approved templates (messages outside the 24-hour window), Agentforce consumption costs per message, hosting with persistent session storage, LGPD/GDPR consent, and a human handoff path.
+Before using the bridge in production, plan for: a verified WhatsApp sender (Meta business verification) and approved templates (messages outside the 24-hour window), Agentforce consumption costs per message, hosting with persistent session storage, LGPD/GDPR consent, and a human handoff path.
 
 ## Limitations and roadmap
 

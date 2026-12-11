@@ -59,3 +59,6 @@ force-app/main/default/bots/
 force-app/main/default/genAiPlannerBundles/
 .pytest_cache/
 .ruff_cache/
+
+# WAHA session data (your WhatsApp login)
+bridge/.waha/
