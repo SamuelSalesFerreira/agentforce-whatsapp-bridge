@@ -1,5 +1,3 @@
-# WAHA (self-hosted WhatsApp HTTP API) for development and demos.
-# Run from bridge/:  docker compose --env-file .env -f docker-compose.waha.yml up -d
 services:
   waha:
     image: devlikeapro/waha
@@ -12,7 +10,6 @@ services:
       WHATSAPP_SWAGGER_USERNAME: admin
       WHATSAPP_SWAGGER_PASSWORD: ${WAHA_API_KEY}
       WHATSAPP_START_SESSION: default
-      # The bridge runs on the host, so no tunnel is needed
       WHATSAPP_HOOK_URL: http://host.docker.internal:8000/waha/webhook
       WHATSAPP_HOOK_EVENTS: message.any
       WHATSAPP_HOOK_HMAC_KEY: ${WAHA_HMAC_KEY}

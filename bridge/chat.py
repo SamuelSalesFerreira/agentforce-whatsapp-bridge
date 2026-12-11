@@ -1,9 +1,3 @@
-"""Talk to the agent from the terminal, pretending to be a WhatsApp number.
-
-Useful to test the Salesforce side before setting up Meta.
-Usage:  python chat.py 5511900000001
-"""
-
 from __future__ import annotations
 
 import sys

@@ -1,11 +1,3 @@
-"""WhatsApp webhook -> Agentforce Agent API -> WhatsApp reply.
-
-WhatsApp providers (WA_PROVIDER): meta (default, official Cloud API) or waha (self-hosted, dev/demo).
-Agent (AGENT_PROVIDER): agentforce (default) or mock (offline, no Salesforce calls).
-
-Run:  uvicorn app:app --port 8000   (from the bridge/ folder)
-"""
-
 from __future__ import annotations
 
 import json
@@ -42,12 +34,9 @@ else:
 
 UNSUPPORTED = "Por enquanto eu só entendo mensagens de texto. Pode escrever sua dúvida?"
 FAILURE = "Desculpe, não consegui responder agora. Tente novamente em alguns minutos."
-# Agentforce blocks some messages (e.g. prompt injection) with a fixed English reply that the
-# agent's locale doesn't change; customers here speak Portuguese.
 PLATFORM_REFUSAL = "Sorry, I can't assist with that"
 REFUSAL = "Desculpe, não posso ajudar com isso. Posso te ajudar com informações sobre os seus pedidos?"
 
-# Meta may deliver the same webhook more than once; remember recent message ids.
 _seen: OrderedDict[str, None] = OrderedDict()
 
 
@@ -90,7 +79,6 @@ async def receive(request: Request, background: BackgroundTasks) -> Response:
     for msg in parse_messages(json.loads(raw)):
         if msg.message_id and not _already_seen(msg.message_id):
             background.add_task(handle, msg)
-    # Answer Meta right away; the agent can take a few seconds.
     return Response(status_code=200)
 
 

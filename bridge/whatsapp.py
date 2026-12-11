@@ -1,5 +1,3 @@
-"""WhatsApp Cloud API helpers: signature check, payload parsing and sending."""
-
 from __future__ import annotations
 
 import hashlib
@@ -14,13 +12,12 @@ GRAPH_URL = "https://graph.facebook.com/v26.0"
 @dataclass
 class IncomingMessage:
     message_id: str
-    phone: str  # wa_id: digits with country code, e.g. 5511987654321
+    phone: str
     type: str
     text: str | None
 
 
 def valid_signature(raw_body: bytes, header: str | None, app_secret: str) -> bool:
-    """Checks X-Hub-Signature-256 against the raw request body."""
     if not header or not header.startswith("sha256="):
         return False
     expected = hmac.new(app_secret.encode(), raw_body, hashlib.sha256).hexdigest()

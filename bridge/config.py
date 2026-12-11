@@ -1,5 +1,3 @@
-"""Settings loaded from environment variables (or a .env file next to this module)."""
-
 from __future__ import annotations
 
 import os
@@ -49,7 +47,6 @@ def waha_settings() -> dict:
         "api_key": os.getenv("WAHA_API_KEY", "").strip(),
         "session": os.getenv("WAHA_SESSION", "default").strip(),
         "hmac_key": _required("WAHA_HMAC_KEY"),
-        # Talk to the agent in your own "Message yourself" chat (one phone is enough).
         "self_chat": os.getenv("WAHA_SELF_CHAT", "false").strip().lower() in ("1", "true", "yes"),
     }
 

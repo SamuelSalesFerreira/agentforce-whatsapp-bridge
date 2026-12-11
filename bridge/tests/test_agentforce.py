@@ -7,8 +7,6 @@ from agentforce import AgentforceClient, AgentforceError
 
 
 class FakeAgentApi:
-    """Minimal stand-in for the Salesforce token endpoint and the Agent API."""
-
     def __init__(self):
         self.calls: list[tuple[str, str, dict | None]] = []
         self.sessions = 0

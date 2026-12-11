@@ -1,8 +1,3 @@
-/**
- * Invocable action used by the WhatsApp store agent.
- * The phone number comes from the bridge (WhatsApp wa_id), never from the
- * customer's free text, so a customer can only see their own orders.
- */
 public with sharing class GetCustomerOrders {
     @InvocableMethod(
         label='Get Customer Orders'

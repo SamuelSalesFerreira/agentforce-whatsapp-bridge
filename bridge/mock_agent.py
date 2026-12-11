@@ -1,8 +1,3 @@
-"""Offline stand-in for the Agentforce agent (AGENT_PROVIDER=mock).
-
-Lets you test the WhatsApp side end to end without a Salesforce org or Agentforce usage.
-"""
-
 from __future__ import annotations
 
 

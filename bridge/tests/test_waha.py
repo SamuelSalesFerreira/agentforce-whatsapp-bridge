@@ -26,7 +26,6 @@ def _self(body="cadê meu pedido?", msg_id="s1"):
 
 def test_signature_is_hmac_sha512_of_raw_body():
     body = b'{"event":"message","session":"default","engine":"WEBJS"}'
-    # Example from the WAHA docs
     header = (
         "208f8a55dde9e05519e898b10b89bf0d0b3b0fdf11fdbf09b6b90476301b98d8"
         "097c462b2b17a6ce93b6b47a136cf2e78a33a63f6752c2c1631777076153fa89"
@@ -48,15 +47,12 @@ def test_normal_mode_answers_others_and_ignores_own_groups_and_channels():
 def test_self_chat_mode_only_answers_your_own_chat_and_never_itself():
     msg = waha_whatsapp.parse_event(_self(), self_chat=True)
     assert (msg.phone, msg.text, msg.chat_id) == ("5511900000009", "cadê meu pedido?", ME)
-    # Messages from other people, or yours to other people, are left alone
     assert waha_whatsapp.parse_event(_event(), self_chat=True) is None
     assert waha_whatsapp.parse_event(_event(from_me=True, sender=ME, to="5511900000001@c.us"), self_chat=True) is None
-    # WhatsApp may address your own chat with your @lid on one side
     mixed = _event(sender=ME, to="777@lid", from_me=True, msg_id="s2")
     mixed["me"]["lid"] = "777@lid"
     msg = waha_whatsapp.parse_event(mixed, self_chat=True)
     assert (msg.phone, msg.chat_id) == ("5511900000009", "777@lid")
-    # The bot's own replies don't trigger a loop
     assert waha_whatsapp.parse_event(_self(body=waha_whatsapp.BOT_PREFIX + "oi"), self_chat=True) is None
 
 

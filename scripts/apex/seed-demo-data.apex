@@ -1,7 +1,3 @@
-// Seeds the demo store: 3 customers with WhatsApp numbers and a few orders.
-// Safe to re-run: it reuses customers by WhatsApp number and only adds orders
-// to customers that have none.
-// To test with your own phone, add it below (digits only, with country code).
 Map<String, List<String>> customers = new Map<String, List<String>>{
     '5511900000001' => new List<String>{ 'Ana', 'Souza' },
     '5511900000002' => new List<String>{ 'Bruno', 'Lima' },

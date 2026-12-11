@@ -1,10 +1,3 @@
-"""Minimal client for the Agentforce Agent API.
-
-One Agent API session is kept per WhatsApp number, so the agent remembers the
-conversation. The customer's number is sent as a session variable when the
-session starts; it never comes from the customer's message.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -53,7 +46,6 @@ class AgentforceClient:
         self._sessions: dict[str, _Session] = {}
         self._lock = threading.Lock()
 
-    # --- auth -----------------------------------------------------------
     def _authenticate(self) -> None:
         resp = self._http.post(
             f"{self.instance_url}/services/oauth2/token",
@@ -84,7 +76,6 @@ class AgentforceClient:
             return resp
         return resp
 
-    # --- sessions -------------------------------------------------------
     def _start_session(self, phone: str) -> _Session:
         payload = {
             "externalSessionKey": str(uuid.uuid4()),
@@ -122,9 +113,7 @@ class AgentforceClient:
             session.sequence += 1
             return session
 
-    # --- messaging ------------------------------------------------------
     def send(self, phone: str, text: str) -> str:
-        """Sends the customer's text to the agent and returns the agent's reply."""
         for attempt in range(2):
             session = self._get_session(phone)
             resp = self._request(
@@ -135,7 +124,6 @@ class AgentforceClient:
             if resp.status_code == 200:
                 return _extract_reply(resp.json())
             if resp.status_code in (404, 410) and attempt == 0:
-                # Session expired on the server side: start a fresh one and retry once.
                 with self._lock:
                     self._sessions.pop(phone, None)
                 continue
