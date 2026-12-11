@@ -5,21 +5,26 @@
 ![Agentforce](https://img.shields.io/badge/Agentforce-Agent%20Script-00A1E0?logo=salesforce&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 
-Talk to an **Agentforce** agent on **WhatsApp**, without the Digital Engagement license.
+Demo an **Agentforce** agent on **WhatsApp** in minutes, with your own phone and no channel setup.
 
-A small, open-source bridge between WhatsApp (the official **Meta Cloud API**, or self-hosted **WAHA** for development and demos) and the **Agentforce Agent API**, plus a complete demo: a store agent that answers customers about *their own* orders, in Portuguese.
+> **For demos and proofs of concept.** In production, use Salesforce's native WhatsApp channel (see [Demo bridge or native channel?](#demo-bridge-or-native-channel)).
+
+A small, open-source bridge between WhatsApp (self-hosted **WAHA** with your own number, or a **Meta Cloud API** test number) and the **Agentforce Agent API**, plus a complete demo: a store agent that answers customers about *their own* orders, in Portuguese.
 
 ---
 
 ## Why
 
-Salesforce can connect agents to WhatsApp natively, but that channel requires a paid add-on (Digital Engagement or Agentforce Contact Center Digital). This project is for when you:
+Showing a customer an Agentforce agent on WhatsApp usually means setting up the messaging channel, a WhatsApp Business number and Meta business verification, which takes days and has a cost before the customer has even seen the idea.
 
-- want to **demo** an Agentforce agent on WhatsApp before a customer buys the channel (pre-sales, PoCs);
-- are **learning** the Agent API and want a working, end-to-end example instead of `curl` snippets;
-- need a **channel Salesforce doesn't cover** (the same pattern works for Telegram, Instagram or Discord).
+This bridge skips that for the demo:
 
-For production at scale with the license available, prefer the native channel. See [Native channel or bridge?](#native-channel-or-bridge).
+- runs on a free **Developer Edition** org and **your own WhatsApp** (no business number);
+- has a **mock mode**, so you can rehearse the demo without calling the agent;
+- keeps the **security of a real conversation**: customers only see their own orders, and the agent refuses manipulation attempts;
+- doubles as a working, end-to-end **example of the Agent API**, instead of `curl` snippets.
+
+Once the customer says yes, the implementation goes through the standard path: Salesforce's native WhatsApp channel.
 
 ## How it works
 
@@ -172,7 +177,7 @@ All options share these steps:
   cloudflared tunnel --url http://localhost:8000
   ```
 
-#### Option A: WAHA with your own phone (free, for development and demos)
+#### Option A: WAHA with your own phone (recommended for demos)
 
 [WAHA](https://waha.devlike.pro/) is a self-hosted WhatsApp HTTP API that links a regular WhatsApp account through a QR code, like WhatsApp Web. With `WAHA_SELF_CHAT=true` you only need **one phone**: you talk to the agent in WhatsApp's *Message yourself* chat, and the bot never answers your other conversations.
 
@@ -184,9 +189,9 @@ All options share these steps:
 3. Open http://localhost:3000/dashboard (user `admin`, password = your `WAHA_API_KEY`), and scan the QR code of the `default` session with WhatsApp → **Linked devices**.
 4. Run the bridge (`uvicorn app:app --port 8000`) and send a message in your *Message yourself* chat. Replies start with 🤖.
 
-> WAHA is not an official WhatsApp API. Use it for development and demos; for real customers use option B.
+> WAHA is not an official WhatsApp API and links your personal account. Use it only for demos, never with real customers.
 
-#### Option B: Meta WhatsApp Cloud API
+#### Option B: Meta WhatsApp Cloud API test number
 
 1. In Meta for Developers, create an app with the WhatsApp use case and open **WhatsApp → API Setup**.
 2. Add your phone as a test recipient, send the "hello world" template and reply to it (this opens the 24-hour conversation window).
@@ -201,7 +206,7 @@ All options share these steps:
 - **Bridge:** 24 pytest tests with the Agent API, Meta and WAHA mocked (signature checks, dedupe, self-chat loop protection, session handling, expired-session retry).
   Run with `pip install -r requirements-dev.txt && pytest` inside `bridge/`; CI runs them plus `ruff` on every push.
 
-## Native channel or bridge?
+## Demo bridge or native channel?
 
 | | Native Enhanced WhatsApp channel | This bridge |
 |---|---|---|
@@ -209,17 +214,15 @@ All options share these steps:
 | Setup | Configuration only (Messaging Settings + Omni-Channel flow) | Code you host and maintain |
 | Human handoff | Built in (Omni-Channel queues) | Not included yet |
 | Conversation history in Salesforce | Messaging Session records | Only what the agent's actions write |
-| Best for | Production | Demos, PoCs, learning, other channels |
+| Best for | **Production** | Demos, PoCs and learning |
 
-Before using the bridge in production, plan for: a verified WhatsApp sender (Meta business verification) and approved templates (messages outside the 24-hour window), Agentforce consumption costs per message, hosting with persistent session storage, LGPD/GDPR consent, and a human handoff path.
+The bridge is not meant for production. Real customer conversations need what the native channel already gives you: a verified WhatsApp sender, approved templates, human handoff, conversation history in Salesforce, and support. Agentforce consumption costs per message apply either way.
 
 ## Limitations and roadmap
 
 - [ ] Audio messages (speech-to-text in, optional voice reply)
 - [ ] Human handoff (create a Case or route to a queue)
-- [ ] Persist sessions outside memory (multiple instances, restarts)
-- [ ] Log conversations to Salesforce
-- [ ] Deploy guide (Heroku / Cloud Run)
+- [ ] Step-by-step demo script for pre-sales
 
 ## License
 
