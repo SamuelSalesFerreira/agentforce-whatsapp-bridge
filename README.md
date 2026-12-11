@@ -198,7 +198,7 @@ All options share these steps:
 
 - **Apex:** `GetCustomerOrdersTest` (5 tests, 96% coverage), including a test that a customer can't see another customer's orders.
   `sf apex run test --class-names GetCustomerOrdersTest --code-coverage --target-org my-org`
-- **Bridge:** 23 pytest tests with the Agent API, Meta and WAHA mocked (signature checks, dedupe, self-chat loop protection, session handling, expired-session retry).
+- **Bridge:** 24 pytest tests with the Agent API, Meta and WAHA mocked (signature checks, dedupe, self-chat loop protection, session handling, expired-session retry).
   Run with `pip install -r requirements-dev.txt && pytest` inside `bridge/`; CI runs them plus `ruff` on every push.
 
 ## Native channel or bridge?

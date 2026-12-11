@@ -42,6 +42,10 @@ else:
 
 UNSUPPORTED = "Por enquanto eu só entendo mensagens de texto. Pode escrever sua dúvida?"
 FAILURE = "Desculpe, não consegui responder agora. Tente novamente em alguns minutos."
+# Agentforce blocks some messages (e.g. prompt injection) with a fixed English reply that the
+# agent's locale doesn't change; customers here speak Portuguese.
+PLATFORM_REFUSAL = "Sorry, I can't assist with that"
+REFUSAL = "Desculpe, não posso ajudar com isso. Posso te ajudar com informações sobre os seus pedidos?"
 
 # Meta may deliver the same webhook more than once; remember recent message ids.
 _seen: OrderedDict[str, None] = OrderedDict()
@@ -122,6 +126,8 @@ def handle(msg: IncomingMessage, reply_to: str | None = None) -> None:
         return
     try:
         reply = agent.send(msg.phone, msg.text) or FAILURE
+        if reply.startswith(PLATFORM_REFUSAL):
+            reply = REFUSAL
     except AgentforceError:
         log.exception("Agent API error")
         reply = FAILURE
