@@ -27,7 +27,7 @@ variables:
         description: "WhatsApp number of the customer, set by the WhatsApp bridge when the session starts. Never filled from the conversation."
 
 language:
-    default_locale: "en_US"
+    default_locale: "pt_BR"
     additional_locales: ""
     all_additional_locales: False
 
